@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Startbage | Professional Social Network Engine</title>
+    <meta name="description" content="Welcome to Startbage, the definitive minimalist social architecture for creators, engineering portfolios, and enterprise insights. Hosted live at starbag2.netlify.app">
+    <meta property="og:title" content="Startbage - Dynamic Network Engine">
+    <meta property="og:description" content="Discover professional feeds, manage studio insights, and deploy PDF/media whitepapers instantly on starbag2.netlify.app.">
+    <meta property="og:url" content="https://starbag2.netlify.app">
+    <meta property="og:type" content="website">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <style>
+        /* --- Minimalist Black & White UI Theme Architecture (LinkedIn-like) --- */
+        :root {
+            --bg-canvas: #fafafa;
+            --surface-card: #ffffff;
+            --border-primary: #e5e5e5;
+            --text-primary: #111111;
+            --text-secondary: #666666;
+            --brand-accent: #000000;
+            --brand-contrast: #ffffff;
+            --radius-ui: 6px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.02em; }
+        body { background-color: var(--bg-canvas); color: var(--text-primary); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Auth Screen Overlay Container */
+        #authOverlay { position: fixed; inset: 0; background: rgba(255,255,255,0.98); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        .auth-container { background: var(--surface-card); border: 1px solid var(--brand-accent); padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 4px 24px rgba(0,0,0,0.05); border-radius: var(--radius-ui); }
+        .auth-container h1 { font-size: 32px; font-weight: 800; margin-bottom: 24px; text-align: center; }
+
+        /* App Shell Navigation */
+        .sidebar { width: 280px; background-color: var(--surface-card); border-right: 1px solid var(--border-primary); display: flex; flex-direction: column; padding: 24px; justify-content: space-between; }
+        .logo-area { font-size: 22px; font-weight: 900; color: var(--brand-accent); border-bottom: 1px solid var(--border-primary); padding-bottom: 16px; }
+        .navigation-stack { display: flex; flex-direction: column; gap: 6px; margin-top: 24px; flex: 1; }
+        .nav-link { background: none; border: none; text-align: left; padding: 14px 16px; font-size: 15px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-radius: var(--radius-ui); transition: 0.15s; }
+        .nav-link.active, .nav-link:hover { background-color: var(--brand-accent); color: var(--brand-contrast); }
+        .user-pill { display: flex; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--border-primary); }
+
+        /* Document Architecture Layouts */
+        .workspace { flex: 1; padding: 40px; overflow-y: auto; display: flex; justify-content: center; }
+        .content-container { width: 100%; max-width: 720px; display: none; }
+        .content-container.active { display: block; }
+        h2 { font-size: 28px; font-weight: 800; margin-bottom: 24px; border-bottom: 2px solid var(--brand-accent); padding-bottom: 8px; }
+
+        /* Search Infrastructure styling */
+        .search-wrapper { position: relative; margin-bottom: 24px; }
+        .search-bar { width: 100%; padding: 14px 16px; border: 1px solid var(--brand-accent); border-radius: var(--radius-ui); font-size: 15px; }
+
+        /* Element Card Standard Forms */
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; }
+        .input-control { width: 100%; padding: 12px; border: 1px solid var(--border-primary); border-radius: var(--radius-ui); font-size: 14px; background: var(--surface-card); color: var(--text-primary); }
+        .input-control:focus { outline: 1px solid var(--brand-accent); border-color: var(--brand-accent); }
+        .btn-action { background: var(--brand-accent); color: var(--brand-contrast); border: none; padding: 12px 24px; border-radius: var(--radius-ui); font-weight: 700; cursor: pointer; transition: 0.2s; text-transform: uppercase; font-size: 13px; }
+        .btn-action:hover { opacity: 0.85; }
+
+        /* LinkedIn Structured Feed Component Cards */
+        .feed-card { background: var(--surface-card); border: 1px solid var(--border-primary); border-radius: var(--radius-ui); padding: 24px; margin-bottom: 20px; }
+        .feed-user-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+        .user-identity-box { display: flex; align-items: center; gap: 12px; }
+        .feed-avatar { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--brand-accent); object-fit: cover; }
+        .post-title { font-size: 19px; font-weight: 700; margin-bottom: 8px; color: var(--text-primary); }
+        .post-body { font-size: 15px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 16px; }
+        .thumbnail-box img { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--radius-ui); border: 1px solid var(--border-primary); margin-bottom: 14px; }
+        .document-attachment-badge { display: inline-flex; align-items: center; gap: 8px; background: #f0f0f0; padding: 8px 14px; border-radius: var(--radius-ui); font-size: 13px; font-weight: 600; text-decoration: none; color: var(--text-primary); border: 1px solid var(--border-primary); margin-bottom: 16px; }
+        
+        /* Action row metrics grid */
+        .metric-actions-row { display: flex; gap: 24px; border-top: 1px solid var(--border-primary); padding-top: 14px; }
+        .interaction-trigger { background: none; border: none; font-size: 13px; font-weight: 700; color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .interaction-trigger:hover { color: var(--brand-accent); }
+
+        /* Profile Block layout structure */
+        .profile-header-card { background: var(--surface-card); border: 1px solid var(--border-primary); border-radius: var(--radius-ui); padding: 32px; text-align: center; margin-bottom: 24px; }
+        .large-avatar-editor { width: 100px; height: 100px; border-radius: 50%; border: 2px solid var(--brand-accent); margin: 0 auto 16px; object-fit: cover; display: block; }
+        .metrics-grid-row { display: flex; justify-content: center; gap: 40px; margin: 24px 0; border-top: 1px solid var(--border-primary); border-bottom: 1px solid var(--border-primary); padding: 16px 0; }
+        .metric-item-block text { font-size: 22px; font-weight: 800; display: block; color: var(--brand-accent); }
+        .metric-item-block span { font-size: 12px; font-transform: uppercase; font-weight: bold; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+
+    <div id="authOverlay">
+        <div class="auth-container">
+            <h1>STARTBAGE</h1>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" id="authEmail" class="input-control" placeholder="name@domain.com">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="authPassword" class="input-control" placeholder="••••••••">
+            </div>
+            <div id="registrationFields" style="display: none;">
+                <div class="form-group">
+                    <label>Unique Username</label>
+                    <input type="text" id="authUsername" class="input-control" placeholder="handle_id">
+                </div>
+                <div class="form-group">
+                    <label>Full Display Name</label>
+                    <input type="text" id="authFullName" class="input-control" placeholder="John Doe">
+                </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:20px;">
+                <button class="btn-action" id="primaryAuthBtn" onclick="executeAuthentication()">Sign In</button>
+                <button class="nav-link" id="toggleAuthBtn" onclick="toggleAuthView()" style="text-align:center; font-size:13px;">Need an account? Create Profile / Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div>
+            <div class="logo-area">⚡ STARTBAGE</div>
+            <div class="navigation-stack">
+                <button class="nav-link active" onclick="navigateTab('homeFeed', this)">Home Feed</button>
+                <button class="nav-link" onclick="navigateTab('creatorStudio', this)">Creator Studio</button>
+                <button class="nav-link" onclick="navigateTab('userProfile', this)">My Profile</button>
+            </div>
+        </div>
+        <div class="user-pill">
+            <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&h=150" id="globalPillAvatar" style="width:32px; height:32px; border-radius:50%;" alt="User Profile">
+            <div>
+                <div style="font-size:14px; font-weight:700;" id="globalPillName">Active Account</div>
+                <div style="font-size:11px; color:var(--text-secondary);" id="globalPillHandle">@user</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="workspace">
+        
+        <div id="homeFeed" class="content-container active">
+            <div class="search-wrapper">
+                <input type="text" class="search-bar" id="feedSearchInput" placeholder="🔍 Search post titles, corporate insights, or technical whitepapers..." oninput="fetchHomeFeed()">
+            </div>
+            <h2>Professional Ecosystem Activity</h2>
+            <div id="feedTargetContainer"></div>
+        </div>
+
+        <div id="creatorStudio" class="content-container">
+            <h2>Creator Production Studio</h2>
+            <div class="feed-card">
+                <div class="form-group">
+                    <label>Document Title</label>
+                    <input type="text" id="studioTitle" class="input-control" placeholder="Executive Abstract Title...">
+                </div>
+                <div class="form-group">
+                    <label>Description / Technical Narrative</label>
+                    <textarea id="studioDesc" rows="4" class="input-control" placeholder="Share insights, technical design frameworks, or notes..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Thumbnail Image Link (URL)</label>
+                    <input type="url" id="studioThumb" class="input-control" placeholder="https://images.unsplash.com/... (Image Link)">
+                </div>
+                <div class="form-group">
+                    <label>Whitepaper PDF Document Link (URL)</label>
+                    <input type="url" id="studioPdf" class="input-control" placeholder="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf-test.pdf">
+                </div>
+                <button class="btn-action" onclick="publishStudioArticle()">Broadcast to Ecosystem</button>
+            </div>
+        </div>
+
+        <div id="userProfile" class="content-container">
+            <h2>Ecosystem Identity Settings</h2>
+            <div class="profile-header-card">
+                <img src="" id="profileDisplayAvatar" class="large-avatar-editor" alt="Avatar">
+                <h3 id="profileDisplayName" style="font-size:24px; font-weight:800;">---</h3>
+                <p id="profileDisplayHandle" style="color:var(--text-secondary); margin-bottom:12px;">@---</p>
+                <p id="profileDisplayBio" style="font-size:14px; max-width:400px; margin:0 auto; color:var(--text-secondary);">No bio statement set.</p>
+                
+                <div class="metrics-grid-row">
+                    <div class="metric-item-block"><text id="metaFollowers">0</text><span>Followers</span></div>
+                    <div class="metric-item-block"><text id="metaLikes">0</text><span>Endorsements</span></div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-primary); padding-top:20px; text-align:left;">
+                    <h4 style="margin-bottom:14px; font-size:14px; text-transform:uppercase;">Modify Profile Details</h4>
+                    <div class="form-group">
+                        <label>Display Avatar Image URL</label>
+                        <input type="url" id="editAvatarUrl" class="input-control">
+                    </div>
+                    <div class="form-group">
+                        <label>Biography Abstract</label>
+                        <textarea id="editBio" class="input-control" rows="2"></textarea>
+                    </div>
+                    <button class="btn-action" onclick="updateProfileMetadata()">Save Profile Changes</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ⚙️ AUTOMATED CONFIGURATION SYSTEM ---
+        const SUPABASE_URL = "https://szownzmisktakednrimp.supabase.co"; 
+        const SUPABASE_ANON_KEY = "sb_publishable_rrnbou0kTbTlMsCutMaN4A_yk8cYHm2";
+        const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let activeUserSession = null;
+        let authModeRegistration = false;
+
+        // View Routing Routine
+        function navigateTab(targetViewId, elementTrigger) {
+            document.querySelectorAll('.content-container').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            document.getElementById(targetViewId).classList.add('active');
+            elementTrigger.classList.add('active');
+
+            if (targetViewId === 'homeFeed') fetchHomeFeed();
+            if (targetViewId === 'userProfile') syncProfileUI();
+        }
+
+        function toggleAuthView() {
+            authModeRegistration = !authModeRegistration;
+            document.getElementById('registrationFields').style.display = authModeRegistration ? 'block' : 'none';
+            document.getElementById('primaryAuthBtn').innerText = authModeRegistration ? 'Create Profile & Sign Up' : 'Sign In';
+            document.getElementById('toggleAuthBtn').innerText = authModeRegistration ? 'Have an account? Sign In' : 'Need an account? Create Profile / Sign Up';
+        }
+
+        // Authentication & Session Lifecycle Routines
+        async function executeAuthentication() {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value.trim();
+            
+            if (!email || !password) return alert("Verify core credentials entry inputs.");
+
+            if (authModeRegistration) {
+                const username = document.getElementById('authUsername').value.trim();
+                const fullName = document.getElementById('authFullName').value.trim();
+                if (!username || !fullName) return alert("All fields required for onboarding.");
+
+                // Pass the custom fields to user metadata so the SQL trigger can capture them instantly
+                const { data, error } = await sb.auth.signUp({ 
+                    email, 
+                    password,
+                    options: {
+                        data: {
+                            username: username.toLowerCase(),
+                            full_name: fullName
+                        }
+                    }
+                });
+                if (error) return alert(error.message);
+
+                alert("Profile structured successfully! Sign in to initialize active state session.");
+                toggleAuthView();
+            } else {
+                const { data, error } = await sb.auth.signInWithPassword({ email, password });
+                if (error) return alert(error.message);
+                
+                activeUserSession = data.user;
+                document.getElementById('authOverlay').style.display = 'none';
+                await syncProfileUI();
+                fetchHomeFeed();
+            }
+        }
+
+        async function syncProfileUI() {
+            if (!activeUserSession) return;
+            const { data: profile } = await sb.from('profiles').select('*').eq('id', activeUserSession.id).single();
+            if (profile) {
+                document.getElementById('globalPillName').innerText = profile.full_name;
+                document.getElementById('globalPillHandle').innerText = `@${profile.username}`;
+                document.getElementById('globalPillAvatar').src = profile.avatar_url;
+                
+                document.getElementById('profileDisplayName').innerText = profile.full_name;
+                document.getElementById('profileDisplayHandle').innerText = `@${profile.username} (ID: ${profile.id.substring(0,8)}...)`;
+                document.getElementById('profileDisplayBio').innerText = profile.bio || "No summary profile abstract initialized.";
+                document.getElementById('profileDisplayAvatar').src = profile.avatar_url;
+                document.getElementById('metaFollowers').innerText = profile.followers_count;
+                document.getElementById('metaLikes').innerText = profile.likes_count;
+                
+                document.getElementById('editAvatarUrl').value = profile.avatar_url;
+                document.getElementById('editBio').value = profile.bio;
+            }
+        }
+
+        async function updateProfileMetadata() {
+            const avatar = document.getElementById('editAvatarUrl').value.trim();
+            const bio = document.getElementById('editBio').value.trim();
+            
+            const { error } = await sb.from('profiles').update({ avatar_url: avatar, bio: bio }).eq('id', activeUserSession.id);
+            if (error) alert(error.message);
+            else { alert("Identity updated!"); syncProfileUI(); }
+        }
+
+        // Production Operations Engine Layer: Home & Creator Studio Methods
+        async function publishStudioArticle() {
+            const title = document.getElementById('studioTitle').value.trim();
+            const description = document.getElementById('studioDesc').value.trim();
+            const thumbnail_url = document.getElementById('studioThumb').value.trim();
+            const pdf_url = document.getElementById('studioPdf').value.trim();
+
+            if (!title || !description) return alert("Title and abstract details cannot be blank.");
+
+            const { error } = await sb.from('posts').insert([{
+                user_id: activeUserSession.id, title, description, thumbnail_url, pdf_url
+            }]);
+
+            if (error) alert(error.message);
+            else {
+                alert("Insights broadcasted to ecosystem successfully!");
+                document.getElementById('studioTitle').value = '';
+                document.getElementById('studioDesc').value = '';
+                document.getElementById('studioThumb').value = '';
+                document.getElementById('studioPdf').value = '';
+                navigateTab('homeFeed', document.querySelector('.nav-link'));
+            }
+        }
+
+        async function fetchHomeFeed() {
+            const searchQuery = document.getElementById('feedSearchInput').value.trim();
+            let query = sb.from('posts').select('*, profiles(username, full_name, avatar_url)').order('created_at', { ascending: false });
+
+            if (searchQuery) {
+                query = query.ilike('title', `%${searchQuery}%`);
+            }
+
+            const { data: posts, error } = await query;
+            if (error) return console.error(error);
+
+            const container = document.getElementById('feedTargetContainer');
+            container.innerHTML = '';
+
+            posts.forEach(post => {
+                const profileLink = `https://starbag2.netlify.app/#profile/${post.profiles?.username || 'user'}`;
+                container.innerHTML += `
+                    <div class="feed-card">
+                        <div class="feed-user-meta">
+                            <div class="user-identity-box">
+                                <img src="${post.profiles?.avatar_url}" class="feed-avatar" alt="User Avatar">
+                                <div>
+                                    <a href="${profileLink}" onclick="event.preventDefault(); alert('Profile Target Link Route: ${profileLink}')" style="font-weight:700; color:#111; text-decoration:none;">${post.profiles?.full_name}</a>
+                                    <div style="font-size:12px; color:var(--text-secondary);">@${post.profiles?.username} • ${new Date(post.created_at).toLocaleDateString()}</div>
+                                </div>
+                            </div>
+                            <button class="btn-action" style="padding:4px 10px; font-size:11px;" onclick="alterMetrics('${post.id}', 'followers_count')">+ Follow</button>
+                        </div>
+                        <div class="post-title">${post.title}</div>
+                        <div class="post-body">${post.description}</div>
+                        ${post.thumbnail_url ? `<div class="thumbnail-box"><img src="${post.thumbnail_url}"></div>` : ''}
+                        ${post.pdf_url ? `<a href="${post.pdf_url}" target="_blank" class="document-attachment-badge" onclick="incrementEngagement('${post.id}', 'downloads_count')">📂 Open Attached PDF Report</a>` : ''}
+                        
+                        <div class="metric-actions-row">
+                            <button class="interaction-trigger" onclick="incrementEngagement('${post.id}', 'likes_count')">👍 Endorse (${post.likes_count || 0})</button>
+                            <button class="interaction-trigger" onclick="alert('Comment submission layer online.')">💬 Insight (${post.comments_count || 0})</button>
+                            <button class="interaction-trigger" onclick="incrementEngagement('${post.id}', 'downloads_count')">📥 Download (${post.downloads_count || 0})</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function incrementEngagement(postId, field) {
+            const { data } = await sb.from('posts').select(field).eq('id', postId).single();
+            let currentCount = data ? data[field] : 0;
+            await sb.from('posts').update({ [field]: currentCount + 1 }).eq('id', postId);
+            fetchHomeFeed();
+        }
+
+        async function alterMetrics(postId, field) {
+            const { data: post } = await sb.from('posts').select('user_id').eq('id', postId).single();
+            if(post) {
+                const { data: prof } = await sb.from('profiles').select(field).eq('id', post.user_id).single();
+                let val = prof ? prof[field] : 0;
+                await sb.from('profiles').update({ [field]: val + 1 }).eq('id', post.user_id);
+                alert("Ecosystem networking connection verified!");
+            }
+        }
+    </script>
+</body>
+</html>
